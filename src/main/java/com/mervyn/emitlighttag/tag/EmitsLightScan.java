@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class EmitsLightScan {
-	public static final TagKey<Block> BLOCK_TAG = TagKey.create(Registries.BLOCK, new ResourceLocation("c", "emits_light"));
-	public static final TagKey<Item> ITEM_TAG = TagKey.create(Registries.ITEM, new ResourceLocation("c", "emits_light"));
+	public static final TagKey<Block> BLOCK_TAG = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("c", "emits_light"));
+	public static final TagKey<Item> ITEM_TAG = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "emits_light"));
 
 	private static volatile List<Holder<Block>> blockHolders;
 	private static volatile List<Holder<Item>> itemHolders;
@@ -25,7 +25,7 @@ public final class EmitsLightScan {
 	private EmitsLightScan() {
 	}
 
-	// Registries.BLOCK/ITEM are static, Java-only registries in vanilla 1.20.1, so a
+	// Registries.BLOCK/ITEM are static, Java-only registries in vanilla 1.21.1, so a
 	// one-time scan cached forever is safe - no block can appear after the first bindTags call.
 	@SuppressWarnings("deprecation") // Item.byBlock is Mojang-deprecated but has no replacement
 	public static synchronized void ensureScanned() {
@@ -40,7 +40,11 @@ public final class EmitsLightScan {
 			try {
 				boolean emitsLight = false;
 				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
-					if (state.getLightEmission() > 0) {
+					// hasDynamicLightEmission() is a NeoForge-only extension: some blocks compute
+					// light from position/block-entity context via getLightEmission(BlockGetter, BlockPos)
+					// instead of a static per-state value, which a state-only scan can't evaluate -
+					// tag them unconditionally, same "any reachable light-emitting condition" policy.
+					if (state.getLightEmission() > 0 || state.hasDynamicLightEmission()) {
 						emitsLight = true;
 						break;
 					}
