@@ -1,0 +1,39 @@
+{
+	"schemaVersion": 1,
+	"id": "emitlighttag",
+	"version": "${version}",
+	"name": "Emit Light Tag",
+	"description": "Generates a runtime c:emits_light tag covering every light-emitting block across your currently loaded mods, so JEI/EMI's #emits_light search just works.",
+	"authors": [
+		"Mervyn"
+	],
+	"contact": {
+		"homepage": "https://github.com/ImEden6/emitlighttag",
+		"sources": "https://github.com/ImEden6/emitlighttag",
+		"issues": "https://github.com/ImEden6/emitlighttag/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/emitlighttag/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.mervyn.emitlighttag.EmitLightTag"
+		],
+		"client": [
+			"com.mervyn.emitlighttag.client.EmitLightTagClient"
+		]
+	},
+	"mixins": [
+		"emitlighttag.mixins.json",
+		{
+			"config": "emitlighttag.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.15.0",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
+		"fabric-api": "*"
+	}
+}
