@@ -1,5 +1,6 @@
 package com.mervyn.emitlighttag.mixin;
 
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -7,8 +8,7 @@ import java.util.Map;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import com.mervyn.emitlighttag.tag.EmitsLightScan;
 
@@ -24,31 +24,34 @@ import net.minecraft.tags.TagKey;
 @Mixin(MappedRegistry.class)
 public abstract class MappedRegistryMixin<T> {
 
-	@Inject(method = "bindTags", at = @At("HEAD"))
+	@ModifyVariable(method = "bindTags", at = @At("HEAD"), argsOnly = true)
 	@SuppressWarnings("unchecked")
-	private void emitlighttag$mergeEmitsLight(Map<TagKey<T>, List<Holder<T>>> tags, CallbackInfo ci) {
+	private Map<TagKey<T>, List<Holder<T>>> emitlighttag$mergeEmitsLight(Map<TagKey<T>, List<Holder<T>>> tags) {
 		MappedRegistry<T> self = (MappedRegistry<T>) (Object) this;
 		Object key = self.key();
 
 		if (key == Registries.BLOCK) {
 			EmitsLightScan.ensureScanned();
-			emitlighttag$merge(tags, (TagKey<T>) (Object) EmitsLightScan.BLOCK_TAG,
+			return emitlighttag$merge(tags, (TagKey<T>) (Object) EmitsLightScan.BLOCK_TAG,
 				(List<Holder<T>>) (Object) EmitsLightScan.blockHolders());
 		} else if (key == Registries.ITEM) {
 			EmitsLightScan.ensureScanned();
-			emitlighttag$merge(tags, (TagKey<T>) (Object) EmitsLightScan.ITEM_TAG,
+			return emitlighttag$merge(tags, (TagKey<T>) (Object) EmitsLightScan.ITEM_TAG,
 				(List<Holder<T>>) (Object) EmitsLightScan.itemHolders());
 		}
+		return tags;
 	}
 
 	@Unique
-	private void emitlighttag$merge(Map<TagKey<T>, List<Holder<T>>> tags, TagKey<T> tagKey, List<Holder<T>> ours) {
+	private Map<TagKey<T>, List<Holder<T>>> emitlighttag$merge(Map<TagKey<T>, List<Holder<T>>> tags, TagKey<T> tagKey, List<Holder<T>> ours) {
 		List<Holder<T>> existing = tags.get(tagKey);
 		LinkedHashSet<Holder<T>> merged = new LinkedHashSet<>();
 		if (existing != null) {
 			merged.addAll(existing);
 		}
 		merged.addAll(ours);
-		tags.put(tagKey, List.copyOf(merged));
+		Map<TagKey<T>, List<Holder<T>>> copy = new HashMap<>(tags);
+		copy.put(tagKey, List.copyOf(merged));
+		return copy;
 	}
 }
